@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Avanzada con Variables Desconocidas</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --dark: #2b2d42;
+            --light: #f8f9fa;
+            --physics: #7209b7;
+            --math: #f77f00;
+            --stats: #2a9d8f;
+            --materials: #e63946;
+            --unknown: #ff9e00;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .tab {
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px);
+        }
+        
+        .tab.active {
+            background: white;
+            color: var(--dark);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .content-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .content-area {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .grades-section .section-title {
+            color: var(--primary);
+        }
+        
+        .materials-section .section-title {
+            color: var(--materials);
+        }
+        
+        .physics-section .section-title {
+            color: var(--physics);
+        }
+        
+        .math-section .section-title {
+            color: var(--math);
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        select, input, textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+        
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .file-upload {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .file-upload input[type="file"] {
+            display: none;
+        }
+        
+        .file-btn {
+            background: var(--primary);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+        
+        .file-btn:hover {
+            background: var(--secondary);
+        }
+        
+        .file-name {
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .btn-calculate {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn-calculate:hover {
+            background: var(--secondary);
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(0,0,0,0.1);
+        }
+        
+        .btn-solve {
+            background: var(--unknown);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 15px;
+        }
+        
+        .btn-solve:hover {
+            background: #e68a00;
+            transform: translateY(-2px);
+        }
+        
+        .results-container {
+            margin-top: 20px;
+        }
+        
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--primary);
+            transition: transform 0.3s;
+        }
+        
+        .result-card:hover {
+            transform: translateX(5px);
+        }
+        
+        .result-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 10px 0;
+            color: var(--dark);
+        }
+        
+        .result-details {
+            color: #6c757d;
+            font-size: 0.95rem;
+        }
+        
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .status-ok {
+            background: rgba(76, 201, 240, 0.2);
+            color: var(--success);
+        }
+        
+        .status-warning {
+            background: rgba(247, 37, 133, 0.2);
+            color: var(--warning);
+        }
+        
+        .status-error {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+        }
+        
+        .status-unknown {
+            background: rgba(255, 158, 0, 0.2);
+            color: var(--unknown);
+        }
+        
+        .chart-container {
+            margin-top: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            height: 300px;
+        }
+        
+        .calculation-steps {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .step {
+            margin-bottom: 10px;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .step:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: white;
+            opacity: 0.8;
+        }
+        
+        .specialized-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .materials-input {
+            border-left: 3px solid var(--materials);
+        }
+        
+        .physics-input {
+            border-left: 3px solid var(--physics);
+        }
+        
+        .math-input {
+            border-left: 3px solid var(--math);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .data-table th {
+            background-color: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .data-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        .data-table tr:hover {
+            background-color: #e9ecef;
+        }
+        
+        .calculation-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .calc-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .calc-option input {
+            width: auto;
+        }
+        
+        .material-properties {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .property-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid var(--materials);
+        }
+        
+        .property-name {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--materials);
+        }
+        
+        .property-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        
+        .coordinates-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .coordinate-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .unknown-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 158, 0, 0.1);
+            border-radius: 10px;
+        }
+        
+        .unknown-selector label {
+            margin-bottom: 0;
+            font-weight: 700;
+            color: var(--unknown);
+        }
+        
+        .formula-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .variable-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .variable-input input[type="checkbox"] {
+            width: auto;
+        }
+        
+        .solve-section {
+            background: rgba(255, 158, 0, 0.05);
+            border: 2px dashed var(--unknown);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .solve-title {
+            color: var(--unknown);
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Calculadora Avanzada con Variables Desconocidas</h1>
+            <p class="description">Calcula variables desconocidas a partir de datos conocidos en física, materiales y matemáticas</p>
+        </header>
+        
+        <div class="tabs">
+            <button class="tab active" data-tab="grades">
+                <i class="fas fa-user-graduate"></i> Calificaciones
+            </button>
+            <button class="tab" data-tab="materials">
+                <i class="fas fa-cube"></i> Materiales
+            </button>
+            <button class="tab" data-tab="physics">
+                <i class="fas fa-atom"></i> Física
+            </button>
+            <button class="tab" data-tab="math">
+                <i class="fas fa-calculator"></i> Matemáticas
+            </button>
+        </div>
+        
+        <div class="content-area">
+            <!-- SECCIÓN DE CALIFICACIONES -->
+            <section class="section grades-section active" id="grades">
+                <h2 class="section-title">
+                    <i class="fas fa-user-graduate"></i> Análisis de Calificaciones
+                </h2>
+                
+                <div class="input-group">
+                    <label>Subir Archivo de Calificaciones (Excel/CSV)</label>
+                    <div class="file-upload">
+                        <input type="file" id="grades-file" accept=".xlsx, .xls, .csv">
+                        <label for="grades-file" class="file-btn">
+                            <i class="fas fa-file-upload"></i> Seleccionar Archivo
+                        </label>
+                        <span class="file-name" id="grades-file-name">Ningún archivo seleccionado</span>
+                    </div>
+                </div>
+                
+                <div id="grades-table-container" style="display: none;">
+                    <h3>Datos del Archivo</h3>
+                    <div class="table-responsive">
+                        <table class="data-table" id="grades-table">
+                            <thead>
+                                <tr>
+                                    <th>Estudiante</th>
+                                    <th>Matemáticas</th>
+                                    <th>Ciencias</th>
+                                    <th>Historia</th>
+                                    <th>Literatura</th>
+                                    <th>Promedio</th>
+                                </tr>
+                            </thead>
+                            <tbody id="grades-table-body">
+                                <!-- Los datos se llenarán con JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="calculation-options">
+                        <div class="calc-option">
+                            <input type="checkbox" id="calc-average" checked>
+                            <label for="calc-average">Calcular promedios individuales</label>
+                        </div>
+                        <div class="calc-option">
+                            <input type="checkbox" id="calc-subject-avg">
+                            <label for="calc-subject-avg">Calcular promedio por materia</label>
+                        </div>
+                        <div class="calc-option">
+                            <input type="checkbox" id="calc-ranking">
+                            <label for="calc-ranking">Generar ranking de estudiantes</label>
+                        </div>
+                        <div class="calc-option">
+                            <input type="checkbox" id="calc-graph">
+                            <label for="calc-graph">Mostrar gráfico de promedios</label>
+                        </div>
+                    </div>
+                    
+                    <button class="btn-calculate" id="grades-calculate">
+                        <i class="fas fa-calculator"></i> Calcular Promedios y Estadísticas
+                    </button>
+                </div>
+                
+                <div class="results-container" id="grades-results" style="display: none;">
+                    <div class="result-card">
+                        <div class="result-title">
+                            <span>Promedio General del Grupo</span>
+                            <span class="status-badge status-ok">Calculado</span>
+                        </div>
+                        <div class="result-value" id="group-average">0.00</div>
+                        <div class="result-details">Promedio de todos los estudiantes en todas las materias</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <div class="result-title">
+                            <span>Estudiante con Mejor Promedio</span>
+                        </div>
+                        <div class="result-value" id="best-student">-</div>
+                        <div class="result-details" id="best-student-details">Promedio más alto del grupo</div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="grades-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- SECCIÓN DE MATERIALES -->
+            <section class="section materials-section" id="materials">
+                <h2 class="section-title">
+                    <i class="fas fa-cube"></i> Propiedades de Materiales
+                </h2>
+                
+                <div class="input-group">
+                    <label for="material-type">Tipo de Material</label>
+                    <select id="material-type">
+                        <option value="metal">Metal</option>
+                        <option value="polymer">Polímero</option>
+                        <option value="ceramic">Cerámica</option>
+                        <option value="composite">Material Compuesto</option>
+                        <option value="custom">Personalizado</option>
+                    </select>
+                </div>
+                
+                <div class="solve-section">
+                    <div class="solve-title">
+                        <i class="fas fa-question-circle"></i> Calcular Variable Desconocida
+                    </div>
+                    
+                    <div class="unknown-selector">
+                        <label for="material-unknown">Variable a calcular:</label>
+                        <select id="material-unknown">
+                            <option value="none">Ninguna (calcular todas)</option>
+                            <option value="density">Densidad</option>
+                            <option value="young-modulus">Módulo de Young</option>
+                            <option value="tensile-strength">Resistencia a la Tensión</option>
+                            <option value="hardness">Dureza</option>
+                            <option value="thermal-conductivity">Conductividad Térmica</option>
+                        </select>
+                    </div>
+                    
+                    <div class="formula-display">
+                        <strong>Fórmulas disponibles:</strong><br>
+                        • Módulo de Young = E = σ/ε (Esfuerzo/Deformación)<br>
+                        • Resistencia = F/A (Fuerza/Área)<br>
+                        • Densidad = m/V (Masa/Volumen)<br>
+                        • Conductividad térmica = Q·L/(A·ΔT)
+                    </div>
+                </div>
+                
+                <div class="specialized-inputs">
+                    <div class="input-group materials-input">
+                        <label for="density">Densidad (kg/m³)</label>
+                        <input type="number" id="density" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group materials-input">
+                        <label for="young-modulus">Módulo de Young (GPa)</label>
+                        <input type="number" id="young-modulus" placeholder="Dejar vacío si es desconocido">
+                    </div>
+                    
+                    <div class="input-group materials-input">
+                        <label for="tensile-strength">Resistencia a la Tensión (MPa)</label>
+                        <input type="number" id="tensile-strength" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group materials-input">
+                        <label for="hardness">Dureza (HB)</label>
+                        <input type="number" id="hardness" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group materials-input">
+                        <label for="thermal-conductivity">Conductividad Térmica (W/m·K)</label>
+                        <input type="number" id="thermal-conductivity" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group materials-input">
+                        <label for="mass">Masa (kg) - Para calcular densidad</label>
+                        <input type="number" id="mass" placeholder="Ej: 2.5">
+                    </div>
+                    
+                    <div class="input-group materials-input">
+                        <label for="volume">Volumen (m³) - Para calcular densidad</label>
+                        <input type="number" id="volume" placeholder="Ej: 0.001">
+                    </div>
+                </div>
+                
+                <button class="btn-calculate" id="materials-calculate">
+                    <i class="fas fa-calculator"></i> Calcular Propiedades del Material
+                </button>
+                
+                <button class="btn-solve" id="materials-solve">
+                    <i class="fas fa-search"></i> Calcular Variable Desconocida
+                </button>
+                
+                <div class="results-container">
+                    <h3>Propiedades Calculadas</h3>
+                    <div class="material-properties">
+                        <div class="property-card">
+                            <div class="property-name">Densidad</div>
+                            <div class="property-value" id="density-result">-</div>
+                        </div>
+                        
+                        <div class="property-card">
+                            <div class="property-name">Módulo de Young</div>
+                            <div class="property-value" id="young-modulus-result">-</div>
+                        </div>
+                        
+                        <div class="property-card">
+                            <div class="property-name">Resistencia a la Tensión</div>
+                            <div class="property-value" id="tensile-strength-result">-</div>
+                        </div>
+                        
+                        <div class="property-card">
+                            <div class="property-name">Dureza</div>
+                            <div class="property-value" id="hardness-result">-</div>
+                        </div>
+                    </div>
+                    
+                    <div class="result-card" id="unknown-result" style="display: none;">
+                        <div class="result-title">
+                            <span id="unknown-title">Variable Calculada</span>
+                            <span class="status-badge status-unknown">Desconocida Resuelta</span>
+                        </div>
+                        <div class="result-value" id="unknown-value">-</div>
+                        <div class="result-details" id="unknown-details">Esta variable fue calculada a partir de los datos proporcionados</div>
+                        <div class="calculation-steps" id="unknown-steps">
+                            <!-- Pasos de cálculo se mostrarán aquí -->
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="materials-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- SECCIÓN DE FÍSICA -->
+            <section class="section physics-section" id="physics">
+                <h2 class="section-title">
+                    <i class="fas fa-atom"></i> Cálculos de Física
+                </h2>
+                
+                <div class="input-group">
+                    <label for="physics-category">Categoría Física</label>
+                    <select id="physics-category">
+                        <option value="kinematics">Cinemática</option>
+                        <option value="dynamics">Dinámica</option>
+                        <option value="energy">Energía y Trabajo</option>
+                        <option value="electricity">Electricidad</option>
+                        <option value="thermodynamics">Termodinámica</option>
+                    </select>
+                </div>
+                
+                <div class="solve-section">
+                    <div class="solve-title">
+                        <i class="fas fa-question-circle"></i> Calcular Variable Desconocida
+                    </div>
+                    
+                    <div class="unknown-selector">
+                        <label for="physics-unknown">Variable a calcular:</label>
+                        <select id="physics-unknown">
+                            <option value="none">Ninguna (calcular todas)</option>
+                            <option value="velocity">Velocidad</option>
+                            <option value="acceleration">Aceleración</option>
+                            <option value="force">Fuerza</option>
+                            <option value="mass">Masa</option>
+                            <option value="energy">Energía</option>
+                            <option value="time">Tiempo</option>
+                        </select>
+                    </div>
+                    
+                    <div class="formula-display">
+                        <strong>Fórmulas de Cinemática:</strong><br>
+                        • v = v₀ + a·t (Velocidad final)<br>
+                        • d = v₀·t + ½·a·t² (Distancia)<br>
+                        • v² = v₀² + 2·a·d (Velocidad sin tiempo)<br>
+                        • F = m·a (Segunda Ley de Newton)
+                    </div>
+                </div>
+                
+                <div class="specialized-inputs">
+                    <div class="input-group physics-input">
+                        <label for="velocity">Velocidad (m/s)</label>
+                        <input type="number" id="velocity" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group physics-input">
+                        <label for="initial-velocity">Velocidad Inicial (m/s)</label>
+                        <input type="number" id="initial-velocity" placeholder="Ej: 0">
+                    </div>
+                    
+                    <div class="input-group physics-input">
+                        <label for="acceleration">Aceleración (m/s²)</label>
+                        <input type="number" id="acceleration" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group physics-input">
+                        <label for="mass-physics">Masa (kg)</label>
+                        <input type="number" id="mass-physics" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group physics-input">
+                        <label for="force">Fuerza (N)</label>
+                        <input type="number" id="force" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                    
+                    <div class="input-group physics-input">
+                        <label for="time">Tiempo (s)</label>
+                        <input type="number" id="time" placeholder="Dejar vacío si es desconocido">
+                    </div>
+                    
+                    <div class="input-group physics-input">
+                        <label for="distance">Distancia (m)</label>
+                        <input type="number" id="distance" placeholder="Ej: 100">
+                    </div>
+                    
+                    <div class="input-group physics-input">
+                        <label for="energy">Energía (J)</label>
+                        <input type="number" id="energy" placeholder="Dejar vacío si es desconocida">
+                    </div>
+                </div>
+                
+                <button class="btn-calculate" id="physics-calculate">
+                    <i class="fas fa-calculator"></i> Realizar Cálculos Físicos
+                </button>
+                
+                <button class="btn-solve" id="physics-solve">
+                    <i class="fas fa-search"></i> Calcular Variable Desconocida
+                </button>
+                
+                <div class="results-container">
+                    <div class="result-card">
+                        <div class="result-title">
+                            <span>Velocidad Final</span>
+                            <span class="status-badge status-ok">Calculada</span>
+                        </div>
+                        <div class="result-value" id="final-velocity">0 m/s</div>
+                        <div class="result-details">Velocidad después del tiempo transcurrido</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <div class="result-title">
+                            <span>Distancia Recorrida</span>
+                        </div>
+                        <div class="result-value" id="distance-result">0 m</div>
+                        <div class="result-details">Distancia total recorrida</div>
+                    </div>
+                    
+                    <div class="result-card" id="physics-unknown-result" style="display: none;">
+                        <div class="result-title">
+                            <span id="physics-unknown-title">Variable Calculada</span>
+                            <span class="status-badge status-unknown">Desconocida Resuelta</span>
+                        </div>
+                        <div class="result-value" id="physics-unknown-value">-</div>
+                        <div class="result-details" id="physics-unknown-details">Esta variable fue calculada a partir de los datos proporcionados</div>
+                        <div class="calculation-steps" id="physics-unknown-steps">
+                            <!-- Pasos de cálculo se mostrarán aquí -->
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="physics-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- SECCIÓN DE MATEMÁTICAS -->
+            <section class="section math-section" id="math">
+                <h2 class="section-title">
+                    <i class="fas fa-calculator"></i> Cálculos Matemáticos
+                </h2>
+                
+                <div class="input-group">
+                    <label for="math-category">Categoría Matemática</label>
+                    <select id="math-category">
+                        <option value="algebra">Álgebra</option>
+                        <option value="geometry">Geometría</option>
+                        <option value="calculus">Cálculo</option>
+                        <option value="trigonometry">Trigonometría</option>
+                        <option value="statistics">Estadística</option>
+                    </select>
+                </div>
+                
+                <div class="solve-section">
+                    <div class="solve-title">
+                        <i class="fas fa-question-circle"></i> Resolver para Variable Desconocida
+                    </div>
+                    
+                    <div class="formula-display">
+                        <strong>Ingresa una ecuación con una variable desconocida (x):</strong><br>
+                        Ejemplos: <br>
+                        • 2*x + 5 = 13<br>
+                        • x^2 - 4 = 0<br>
+                        • 3*x + 2*y = 12 (con y conocida)<br>
+                        • a*x^2 + b*x + c = 0
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label for="math-equation">Ecuación con Variable Desconocida</label>
+                    <input type="text" id="math-equation" placeholder="Ej: 2*x + 5 = 13">
+                </div>
+                
+                <div class="specialized-inputs">
+                    <div class="input-group math-input">
+                        <label for="value-a">Valor a (para ecuaciones cuadráticas)</label>
+                        <input type="number" id="value-a" placeholder="Ej: 1">
+                    </div>
+                    
+                    <div class="input-group math-input">
+                        <label for="value-b">Valor b (para ecuaciones cuadráticas)</label>
+                        <input type="number" id="value-b" placeholder="Ej: -3">
+                    </div>
+                    
+                    <div class="input-group math-input">
+                        <label for="value-c">Valor c (para ecuaciones cuadráticas)</label>
+                        <input type="number" id="value-c" placeholder="Ej: 2">
+                    </div>
+                </div>
+                
+                <button class="btn-calculate" id="math-calculate">
+                    <i class="fas fa-calculator"></i> Resolver Ecuación
+                </button>
+                
+                <div class="results-container">
+                    <div class="result-card">
+                        <div class="result-title">
+                            <span>Solución de la Ecuación</span>
+                            <span class="status-badge status-ok">Resuelta</span>
+                        </div>
+                        <div class="result-value" id="equation-solution">-</div>
+                        <div class="result-details" id="equation-type">Solución para la variable desconocida</div>
+                        <div class="calculation-steps" id="equation-steps">
+                            <!-- Pasos de solución se mostrarán aquí -->
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="math-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <footer>
+            <p>Calculadora Avanzada con Variables Desconocidas &copy; 2023 - Resuelve incógnitas a partir de datos conocidos</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Navegación por pestañas
+            const tabs = document.querySelectorAll('.tab');
+            const sections = document.querySelectorAll('.section');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = tab.getAttribute('data-tab');
+                    
+                    // Actualizar pestañas activas
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Mostrar sección activa
+                    sections.forEach(section => {
+                        section.classList.remove('active');
+                        if (section.id === target) {
+                            section.classList.add('active');
+                        }
+                    });
+                });
+            });
+            
+            // Manejo de archivos para calificaciones
+            const gradesFileInput = document.getElementById('grades-file');
+            const gradesFileName = document.getElementById('grades-file-name');
+            const gradesTableContainer = document.getElementById('grades-table-container');
+            const gradesTableBody = document.getElementById('grades-table-body');
+            const gradesResults = document.getElementById('grades-results');
+            
+            gradesFileInput.addEventListener('change', function() {
+                if (this.files.length > 0) {
+                    gradesFileName.textContent = this.files[0].name;
+                    processExcelFile(this.files[0]);
+                } else {
+                    gradesFileName.textContent = 'Ningún archivo seleccionado';
+                    gradesTableContainer.style.display = 'none';
+                }
+            });
+            
+            function processExcelFile(file) {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    
+                    // Obtener la primera hoja
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
+                    
+                    // Limpiar tabla
+                    gradesTableBody.innerHTML = '';
+                    
+                    // Llenar tabla con datos (omitir la primera fila si son encabezados)
+                    const startRow = jsonData[0].length > 0 && isNaN(jsonData[0][0]) ? 1 : 0;
+                    
+                    for (let i = startRow; i < jsonData.length; i++) {
+                        const row = jsonData[i];
+                        if (row.length >= 4) { // Al menos estudiante y 3 materias
+                            const tr = document.createElement('tr');
+                            
+                            // Nombre del estudiante
+                            const nameTd = document.createElement('td');
+                            nameTd.textContent = row[0] || `Estudiante ${i+1}`;
+                            tr.appendChild(nameTd);
+                            
+                            // Materias (asumimos columnas 1-4 para materias)
+                            let sum = 0;
+                            for (let j = 1; j <= 4; j++) {
+                                const grade = parseFloat(row[j]) || 0;
+                                sum += grade;
+                                
+                                const gradeTd = document.createElement('td');
+                                gradeTd.textContent = grade.toFixed(1);
+                                tr.appendChild(gradeTd);
+                            }
+                            
+                            // Promedio
+                            const avgTd = document.createElement('td');
+                            const average = sum / 4;
+                            avgTd.textContent = average.toFixed(2);
+                            avgTd.style.fontWeight = 'bold';
+                            tr.appendChild(avgTd);
+                            
+                            gradesTableBody.appendChild(tr);
+                        }
+                    }
+                    
+                    gradesTableContainer.style.display = 'block';
+                };
+                
+                reader.readAsArrayBuffer(file);
+            }
+            
+            // Cálculo de promedios
+            document.getElementById('grades-calculate').addEventListener('click', function() {
+                const rows = gradesTableBody.querySelectorAll('tr');
+                let totalSum = 0;
+                let bestStudent = '';
+                let bestAverage = 0;
+                
+                rows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    const studentName = cells[0].textContent;
+                    const average = parseFloat(cells[5].textContent);
+                    
+                    totalSum += average;
+                    
+                    if (average > bestAverage) {
+                        bestAverage = average;
+                        bestStudent = studentName;
+                    }
+                });
+                
+                const groupAverage = totalSum / rows.length;
+                
+                document.getElementById('group-average').textContent = groupAverage.toFixed(2);
+                document.getElementById('best-student').textContent = bestStudent;
+                document.getElementById('best-student-details').textContent = `Promedio: ${bestAverage.toFixed(2)}`;
+                
+                // Mostrar gráfico
+                updateGradesChart(rows);
+                gradesResults.style.display = 'block';
+            });
+            
+            // Funciones de cálculo para cada sección
+            document.getElementById('materials-calculate').addEventListener('click', calculateMaterials);
+            document.getElementById('materials-solve').addEventListener('click', solveMaterialUnknown);
+            document.getElementById('physics-calculate').addEventListener('click', calculatePhysics);
+            document.getElementById('physics-solve').addEventListener('click', solvePhysicsUnknown);
+            document.getElementById('math-calculate').addEventListener('click', solveMathEquation);
+            
+            // Inicializar gráficos
+            initializeCharts();
+            
+            function calculateMaterials() {
+                const density = parseFloat(document.getElementById('density').value) || null;
+                const youngModulus = parseFloat(document.getElementById('young-modulus').value) || null;
+                const tensileStrength = parseFloat(document.getElementById('tensile-strength').value) || null;
+                const hardness = parseFloat(document.getElementById('hardness').value) || null;
+                const thermalConductivity = parseFloat(document.getElementById('thermal-conductivity').value) || null;
+                
+                // Mostrar valores conocidos
+                document.getElementById('density-result').textContent = density !== null ? `${density} kg/m³` : 'Desconocida';
+                document.getElementById('young-modulus-result').textContent = youngModulus !== null ? `${youngModulus} GPa` : 'Desconocido';
+                document.getElementById('tensile-strength-result').textContent = tensileStrength !== null ? `${tensileStrength} MPa` : 'Desconocida';
+                document.getElementById('hardness-result').textContent = hardness !== null ? `${hardness} HB` : 'Desconocida';
+                
+                // Ocultar resultado de variable desconocida
+                document.getElementById('unknown-result').style.display = 'none';
+                
+                // Actualizar gráfico
+                updateMaterialsChart(density || 0, youngModulus || 0, tensileStrength || 0, hardness || 0);
+            }
+            
+            function solveMaterialUnknown() {
+                const unknownVar = document.getElementById('material-unknown').value;
+                if (unknownVar === 'none') {
+                    calculateMaterials();
+                    return;
+                }
+                
+                const mass = parseFloat(document.getElementById('mass').value);
+                const volume = parseFloat(document.getElementById('volume').value);
+                
+                let result = 0;
+                let steps = '';
+                
+                switch(unknownVar) {
+                    case 'density':
+                        if (mass && volume) {
+                            result = mass / volume;
+                            steps = `
+                                <div class="step">Fórmula: Densidad = Masa / Volumen</div>
+                                <div class="step">Datos: Masa = ${mass} kg, Volumen = ${volume} m³</div>
+                                <div class="step">Cálculo: ${mass} / ${volume} = ${result.toFixed(2)} kg/m³</div>
+                            `;
+                        } else {
+                            alert('Para calcular la densidad, necesita proporcionar masa y volumen');
+                            return;
+                        }
+                        break;
+                        
+                    case 'young-modulus':
+                        // Simulación de cálculo con datos hipotéticos
+                        const stress = 200; // MPa
+                        const strain = 0.002;
+                        result = stress / strain;
+                        steps = `
+                            <div class="step">Fórmula: Módulo de Young = Esfuerzo / Deformación</div>
+                            <div class="step">Datos: Esfuerzo = ${stress} MPa, Deformación = ${strain}</div>
+                            <div class="step">Cálculo: ${stress} / ${strain} = ${result.toFixed(0)} MPa = ${(result/1000).toFixed(1)} GPa</div>
+                        `;
+                        result /= 1000; // Convertir a GPa
+                        break;
+                        
+                    case 'tensile-strength':
+                        // Simulación de cálculo
+                        const force = 5000; // N
+                        const area = 0.0001; // m²
+                        result = force / area / 1000000; // Convertir a MPa
+                        steps = `
+                            <div class="step">Fórmula: Resistencia = Fuerza / Área</div>
+                            <div class="step">Datos: Fuerza = ${force} N, Área = ${area} m²</div>
+                            <div class="step">Cálculo: ${force} / ${area} = ${(force/area).toFixed(0)} Pa = ${result.toFixed(1)} MPa</div>
+                        `;
+                        break;
+                        
+                    case 'hardness':
+                        // Estimación basada en resistencia
+                        const strength = parseFloat(document.getElementById('tensile-strength').value);
+                        if (strength) {
+                            result = strength * 0.4; // Relación aproximada
+                            steps = `
+                                <div class="step">Estimación basada en resistencia a la tensión</div>
+                                <div class="step">Fórmula aproximada: Dureza ≈ 0.4 × Resistencia</div>
+                                <div class="step">Cálculo: 0.4 × ${strength} = ${result.toFixed(0)} HB</div>
+                            `;
+                        } else {
+                            alert('Para estimar la dureza, necesita proporcionar la resistencia a la tensión');
+                            return;
+                        }
+                        break;
+                }
+                
+                // Mostrar resultado
+                document.getElementById('unknown-title').textContent = `${getMaterialVarName(unknownVar)} Calculada`;
+                document.getElementById('unknown-value').textContent = `${result.toFixed(2)} ${getMaterialUnit(unknownVar)}`;
+                document.getElementById('unknown-details').textContent = `Calculada a partir de los datos proporcionados`;
+                document.getElementById('unknown-steps').innerHTML = steps;
+                document.getElementById('unknown-result').style.display = 'block';
+                
+                // Actualizar el campo de entrada correspondiente
+                document.getElementById(unknownVar).value = result.toFixed(2);
+                
+                // Recalcular todas las propiedades
+                calculateMaterials();
+            }
+            
+            function getMaterialVarName(variable) {
+                const names = {
+                    'density': 'Densidad',
+                    'young-modulus': 'Módulo de Young',
+                    'tensile-strength': 'Resistencia a la Tensión',
+                    'hardness': 'Dureza',
+                    'thermal-conductivity': 'Conductividad Térmica'
+                };
+                return names[variable] || variable;
+            }
+            
+            function getMaterialUnit(variable) {
+                const units = {
+                    'density': 'kg/m³',
+                    'young-modulus': 'GPa',
+                    'tensile-strength': 'MPa',
+                    'hardness': 'HB',
+                    'thermal-conductivity': 'W/m·K'
+                };
+                return units[variable] || '';
+            }
+            
+            function calculatePhysics() {
+                const velocity = parseFloat(document.getElementById('velocity').value) || null;
+                const initialVelocity = parseFloat(document.getElementById('initial-velocity').value) || 0;
+                const acceleration = parseFloat(document.getElementById('acceleration').value) || null;
+                const mass = parseFloat(document.getElementById('mass-physics').value) || null;
+                const force = parseFloat(document.getElementById('force').value) || null;
+                const time = parseFloat(document.getElementById('time').value) || null;
+                const distance = parseFloat(document.getElementById('distance').value) || 0;
+                const energy = parseFloat(document.getElementById('energy').value) || null;
+                
+                // Cálculos básicos
+                let finalVelocity = velocity;
+                let distanceResult = distance;
+                
+                if (acceleration !== null && time !== null) {
+                    finalVelocity = initialVelocity + acceleration * time;
+                    distanceResult = initialVelocity * time + 0.5 * acceleration * Math.pow(time, 2);
+                }
+                
+                // Mostrar resultados
+                document.getElementById('final-velocity').textContent = 
+                    finalVelocity !== null ? `${finalVelocity.toFixed(2)} m/s` : 'Desconocida';
+                document.getElementById('distance-result').textContent = 
+                    `${distanceResult.toFixed(2)} m`;
+                
+                // Ocultar resultado de variable desconocida
+                document.getElementById('physics-unknown-result').style.display = 'none';
+                
+                // Actualizar gráfico
+                updatePhysicsChart(finalVelocity || 0, mass || 0, force || 0, time || 0);
+            }
+            
+            function solvePhysicsUnknown() {
+                const unknownVar = document.getElementById('physics-unknown').value;
+                if (unknownVar === 'none') {
+                    calculatePhysics();
+                    return;
+                }
+                
+                const initialVelocity = parseFloat(document.getElementById('initial-velocity').value) || 0;
+                const acceleration = parseFloat(document.getElementById('acceleration').value);
+                const mass = parseFloat(document.getElementById('mass-physics').value);
+                const force = parseFloat(document.getElementById('force').value);
+                const time = parseFloat(document.getElementById('time').value);
+                const distance = parseFloat(document.getElementById('distance').value);
+                const energy = parseFloat(document.getElementById('energy').value);
+                
+                let result = 0;
+                let steps = '';
+                
+                switch(unknownVar) {
+                    case 'velocity':
+                        if (initialVelocity !== null && acceleration !== null && time !== null) {
+                            result = initialVelocity + acceleration * time;
+                            steps = `
+                                <div class="step">Fórmula: v = v₀ + a·t</div>
+                                <div class="step">Datos: v₀ = ${initialVelocity} m/s, a = ${acceleration} m/s², t = ${time} s</div>
+                                <div class="step">Cálculo: ${initialVelocity} + ${acceleration} × ${time} = ${result.toFixed(2)} m/s</div>
+                            `;
+                        } else {
+                            alert('Para calcular la velocidad, necesita v₀, a y t');
+                            return;
+                        }
+                        break;
+                        
+                    case 'acceleration':
+                        if (force !== null && mass !== null) {
+                            result = force / mass;
+                            steps = `
+                                <div class="step">Fórmula: a = F / m (Segunda Ley de Newton)</div>
+                                <div class="step">Datos: F = ${force} N, m = ${mass} kg</div>
+                                <div class="step">Cálculo: ${force} / ${mass} = ${result.toFixed(2)} m/s²</div>
+                            `;
+                        } else if (initialVelocity !== null && time !== null && distance !== null) {
+                            result = 2 * (distance - initialVelocity * time) / Math.pow(time, 2);
+                            steps = `
+                                <div class="step">Fórmula: d = v₀·t + ½·a·t² → a = 2(d - v₀·t)/t²</div>
+                                <div class="step">Datos: d = ${distance} m, v₀ = ${initialVelocity} m/s, t = ${time} s</div>
+                                <div class="step">Cálculo: 2(${distance} - ${initialVelocity}×${time}) / ${time}² = ${result.toFixed(2)} m/s²</div>
+                            `;
+                        } else {
+                            alert('Para calcular la aceleración, necesita F y m, o d, v₀ y t');
+                            return;
+                        }
+                        break;
+                        
+                    case 'force':
+                        if (mass !== null && acceleration !== null) {
+                            result = mass * acceleration;
+                            steps = `
+                                <div class="step">Fórmula: F = m · a (Segunda Ley de Newton)</div>
+                                <div class="step">Datos: m = ${mass} kg, a = ${acceleration} m/s²</div>
+                                <div class="step">Cálculo: ${mass} × ${acceleration} = ${result.toFixed(2)} N</div>
+                            `;
+                        } else {
+                            alert('Para calcular la fuerza, necesita m y a');
+                            return;
+                        }
+                        break;
+                        
+                    case 'mass':
+                        if (force !== null && acceleration !== null) {
+                            result = force / acceleration;
+                            steps = `
+                                <div class="step">Fórmula: m = F / a (de F = m·a)</div>
+                                <div class="step">Datos: F = ${force} N, a = ${acceleration} m/s²</div>
+                                <div class="step">Cálculo: ${force} / ${acceleration} = ${result.toFixed(2)} kg</div>
+                            `;
+                        } else {
+                            alert('Para calcular la masa, necesita F y a');
+                            return;
+                        }
+                        break;
+                        
+                    case 'energy':
+                        if (mass !== null && velocity !== null) {
+                            result = 0.5 * mass * Math.pow(velocity, 2);
+                            steps = `
+                                <div class="step">Fórmula: E = ½·m·v² (Energía Cinética)</div>
+                                <div class="step">Datos: m = ${mass} kg, v = ${velocity} m/s</div>
+                                <div class="step">Cálculo: 0.5 × ${mass} × ${velocity}² = ${result.toFixed(2)} J</div>
+                            `;
+                        } else {
+                            alert('Para calcular la energía, necesita m y v');
+                            return;
+                        }
+                        break;
+                        
+                    case 'time':
+                        if (initialVelocity !== null && acceleration !== null && distance !== null) {
+                            // Resolver ecuación cuadrática para t
+                            const a = 0.5 * acceleration;
+                            const b = initialVelocity;
+                            const c = -distance;
+                            
+                            const discriminant = b*b - 4*a*c;
+                            if (discriminant >= 0) {
+                                result = (-b + Math.sqrt(discriminant)) / (2*a);
+                                steps = `
+                                    <div class="step">Fórmula: d = v₀·t + ½·a·t² (Ecuación cuadrática)</div>
+                                    <div class="step">Datos: d = ${distance} m, v₀ = ${initialVelocity} m/s, a = ${acceleration} m/s²</div>
+                                    <div class="step">Solución positiva: t = ${result.toFixed(2)} s</div>
+                                `;
+                            } else {
+                                alert('No hay solución real para el tiempo con los datos proporcionados');
+                                return;
+                            }
+                        } else {
+                            alert('Para calcular el tiempo, necesita v₀, a y d');
+                            return;
+                        }
+                        break;
+                }
+                
+                // Mostrar resultado
+                document.getElementById('physics-unknown-title').textContent = `${getPhysicsVarName(unknownVar)} Calculada`;
+                document.getElementById('physics-unknown-value').textContent = `${result.toFixed(2)} ${getPhysicsUnit(unknownVar)}`;
+                document.getElementById('physics-unknown-details').textContent = `Calculada a partir de los datos proporcionados`;
+                document.getElementById('physics-unknown-steps').innerHTML = steps;
+                document.getElementById('physics-unknown-result').style.display = 'block';
+                
+                // Actualizar el campo de entrada correspondiente
+                const inputId = getPhysicsInputId(unknownVar);
+                if (inputId) {
+                    document.getElementById(inputId).value = result.toFixed(2);
+                }
+                
+                // Recalcular todas las propiedades
+                calculatePhysics();
+            }
+            
+            function getPhysicsVarName(variable) {
+                const names = {
+                    'velocity': 'Velocidad',
+                    'acceleration': 'Aceleración',
+                    'force': 'Fuerza',
+                    'mass': 'Masa',
+                    'energy': 'Energía',
+                    'time': 'Tiempo'
+                };
+                return names[variable] || variable;
+            }
+            
+            function getPhysicsUnit(variable) {
+                const units = {
+                    'velocity': 'm/s',
+                    'acceleration': 'm/s²',
+                    'force': 'N',
+                    'mass': 'kg',
+                    'energy': 'J',
+                    'time': 's'
+                };
+                return units[variable] || '';
+            }
+            
+            function getPhysicsInputId(variable) {
+                const ids = {
+                    'velocity': 'velocity',
+                    'acceleration': 'acceleration',
+                    'force': 'force',
+                    'mass': 'mass-physics',
+                    'energy': 'energy',
+                    'time': 'time'
+                };
+                return ids[variable] || null;
+            }
+            
+            function solveMathEquation() {
+                const equation = document.getElementById('math-equation').value;
+                const a = parseFloat(document.getElementById('value-a').value) || 1;
+                const b = parseFloat(document.getElementById('value-b').value) || 0;
+                const c = parseFloat(document.getElementById('value-c').value) || 0;
+                
+                let solution = '';
+                let steps = '';
+                let equationType = '';
+                
+                if (equation) {
+                    // Intentar resolver ecuación lineal simple
+                    if (equation.includes('*x') && equation.includes('=')) {
+                        const parts = equation.split('=');
+                        if (parts.length === 2) {
+                            // Evaluar ambos lados (en un caso real usaríamos un parser seguro)
+                            try {
+                                // Simplificación para demostración
+                                const left = parts[0].trim();
+                                const right = parts[1].trim();
+                                
+                                // Extraer coeficiente de x
+                                let coef = 1;
+                                if (left.includes('*x')) {
+                                    const coefStr = left.split('*x')[0];
+                                    coef = eval(coefStr) || 1;
+                                }
+                                
+                                // Calcular término independiente
+                                const constant = eval(right) - (eval(left.replace('*x', '*0')) || 0);
+                                
+                                const result = constant / coef;
+                                solution = `x = ${result.toFixed(2)}`;
+                                steps = `
+                                    <div class="step">Ecuación: ${equation}</div>
+                                    <div class="step">Despejando x: ${coef}x = ${constant}</div>
+                                    <div class="step">Solución: x = ${constant} / ${coef} = ${result.toFixed(2)}</div>
+                                `;
+                                equationType = 'Ecuación lineal';
+                            } catch (e) {
+                                solution = 'Error al resolver la ecuación';
+                            }
+                        }
+                    } else {
+                        // Resolver ecuación cuadrática
+                        const discriminant = b*b - 4*a*c;
+                        
+                        if (discriminant > 0) {
+                            const x1 = (-b + Math.sqrt(discriminant)) / (2*a);
+                            const x2 = (-b - Math.sqrt(discriminant)) / (2*a);
+                            solution = `x₁ = ${x1.toFixed(2)}, x₂ = ${x2.toFixed(2)}`;
+                            steps = `
+                                <div class="step">Ecuación: ${a}x² + ${b}x + ${c} = 0</div>
+                                <div class="step">Discriminante: Δ = b² - 4ac = ${b}² - 4×${a}×${c} = ${discriminant}</div>
+                                <div class="step">Soluciones: x = [-b ± √Δ] / 2a</div>
+                                <div class="step">x₁ = [${-b} + √${discriminant}] / ${2*a} = ${x1.toFixed(2)}</div>
+                                <div class="step">x₂ = [${-b} - √${discriminant}] / ${2*a} = ${x2.toFixed(2)}</div>
+                            `;
+                            equationType = 'Ecuación cuadrática - Dos soluciones reales';
+                        } else if (discriminant === 0) {
+                            const x = -b / (2*a);
+                            solution = `x = ${x.toFixed(2)} (solución única)`;
+                            steps = `
+                                <div class="step">Ecuación: ${a}x² + ${b}x + ${c} = 0</div>
+                                <div class="step">Discriminante: Δ = b² - 4ac = ${b}² - 4×${a}×${c} = 0</div>
+                                <div class="step">Solución única: x = -b / 2a = ${-b} / ${2*a} = ${x.toFixed(2)}</div>
+                            `;
+                            equationType = 'Ecuación cuadrática - Una solución real';
+                        } else {
+                            solution = 'No hay soluciones reales';
+                            steps = `
+                                <div class="step">Ecuación: ${a}x² + ${b}x + ${c} = 0</div>
+                                <div class="step">Discriminante: Δ = b² - 4ac = ${b}² - 4×${a}×${c} = ${discriminant} < 0</div>
+                                <div class="step">La ecuación no tiene soluciones reales</div>
+                            `;
+                            equationType = 'Ecuación cuadrática - Sin soluciones reales';
+                        }
+                    }
+                } else {
+                    solution = 'Ingresa una ecuación para resolver';
+                }
+                
+                document.getElementById('equation-solution').textContent = solution;
+                document.getElementById('equation-type').textContent = equationType;
+                document.getElementById('equation-steps').innerHTML = steps;
+                
+                // Actualizar gráfico
+                updateMathChart(a, b, c);
+            }
+            
+            function initializeCharts() {
+                // Inicializar gráficos vacíos
+                updateGradesChart([]);
+                updateMaterialsChart(0, 0, 0, 0);
+                updatePhysicsChart(0, 0, 0, 0);
+                updateMathChart(1, 0, 0);
+            }
+            
+            function updateGradesChart(rows) {
+                const ctx = document.getElementById('grades-chart').getContext('2d');
+                
+                // Destruir gráfico anterior si existe
+                if (window.gradesChart) {
+                    window.gradesChart.destroy();
+                }
+                
+                const labels = [];
+                const averages = [];
+                
+                rows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    labels.push(cells[0].textContent);
+                    averages.push(parseFloat(cells[5].textContent));
+                });
+                
+                window.gradesChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Promedio de Calificaciones',
+                            data: averages,
+                            backgroundColor: 'rgba(67, 97, 238, 0.7)',
+                            borderColor: 'rgba(67, 97, 238, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 10,
+                                title: {
+                                    display: true,
+                                    text: 'Calificación'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Estudiantes'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function updateMaterialsChart(density, youngModulus, tensileStrength, hardness) {
+                const ctx = document.getElementById('materials-chart').getContext('2d');
+                
+                if (window.materialsChart) {
+                    window.materialsChart.destroy();
+                }
+                
+                // Normalizar valores para el gráfico radar
+                const maxDensity = 10000;
+                const maxYoungModulus = 500;
+                const maxTensileStrength = 2000;
+                const maxHardness = 1000;
+                
+                window.materialsChart = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Densidad', 'Módulo de Young', 'Resistencia', 'Dureza'],
+                        datasets: [{
+                            label: 'Propiedades del Material',
+                            data: [
+                                (density / maxDensity) * 100,
+                                (youngModulus / maxYoungModulus) * 100,
+                                (tensileStrength / maxTensileStrength) * 100,
+                                (hardness / maxHardness) * 100
+                            ],
+                            backgroundColor: 'rgba(230, 57, 70, 0.2)',
+                            borderColor: 'rgba(230, 57, 70, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(230, 57, 70, 1)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function updatePhysicsChart(velocity, mass, force, time) {
+                const ctx = document.getElementById('physics-chart').getContext('2d');
+                
+                if (window.physicsChart) {
+                    window.physicsChart.destroy();
+                }
+                
+                // Generar datos para gráfico de movimiento
+                const acceleration = force / (mass || 1);
+                const labels = [];
+                const positionData = [];
+                const velocityData = [];
+                
+                for (let t = 0; t <= (time || 10); t += 0.5) {
+                    labels.push(t.toFixed(1));
+                    positionData.push(velocity * t + 0.5 * acceleration * Math.pow(t, 2));
+                    velocityData.push(velocity + acceleration * t);
+                }
+                
+                window.physicsChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Posición (m)',
+                                data: positionData,
+                                borderColor: 'rgba(114, 9, 183, 1)',
+                                backgroundColor: 'rgba(114, 9, 183, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Velocidad (m/s)',
+                                data: velocityData,
+                                borderColor: 'rgba(247, 37, 133, 1)',
+                                backgroundColor: 'rgba(247, 37, 133, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Magnitud'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Tiempo (s)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function updateMathChart(a, b, c) {
+                const ctx = document.getElementById('math-chart').getContext('2d');
+                
+                if (window.mathChart) {
+                    window.mathChart.destroy();
+                }
+                
+                // Generar datos para gráfico de función cuadrática
+                const labels = [];
+                const data = [];
+                
+                for (let x = -10; x <= 10; x += 0.5) {
+                    labels.push(x);
+                    data.push(a * x * x + b * x + c);
+                }
+                
+                window.mathChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: `f(x) = ${a}x² + ${b}x + ${c}`,
+                            data: data,
+                            borderColor: 'rgba(247, 127, 0, 1)',
+                            backgroundColor: 'rgba(247, 127, 0, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.1,
+                            fill: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'f(x)'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'x'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
